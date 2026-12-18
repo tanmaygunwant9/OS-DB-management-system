@@ -85,7 +85,12 @@ export function SimulationProvider({ children, user }) {
   }, []);
 
   const revision = React.useRef(0);
+  const busy = React.useRef(false);
+  const halted = React.useRef(false);
+  const reading = React.useRef(false);
   const refreshState = useCallback(async () => {
+    if (reading.current || halted.current) return;
+    reading.current=true;
     try {
       const current=++revision.current;
       const data = await api.getSimulationStatus();
@@ -97,8 +102,11 @@ export function SimulationProvider({ children, user }) {
       setDbConnected(true);
       setErrorBanner(null);
     } catch (err) {
+      if (err.status===546) halted.current=true;
       setDbConnected(false);
       setErrorBanner(err.message);
+    } finally {
+      reading.current=false;
     }
   }, []);
 
@@ -110,18 +118,27 @@ export function SimulationProvider({ children, user }) {
     if(simState.session?.status!=='RUNNING') return;
     let active=true, timer;
     const poll=async()=>{
-      if (!document.hidden) await refreshState();
-      if(active)timer=setTimeout(poll,delay);
+      if(halted.current)return;
+      if (!document.hidden && !busy.current) await refreshState();
+      if(active && !halted.current)timer=setTimeout(poll,delay);
     };
     const delay=Math.max(250,simState.session.tickIntervalMs || 1000);
     timer=setTimeout(poll,delay);
     return ()=>{active=false;clearTimeout(timer)};
-  },[simState.session?.status,simState.session?.tickIntervalMs,refreshState]);
+  },[simState.session?.status,simState.session?.tickIntervalMs,refreshState,errorBanner]);
 
   const runAction = useCallback(async (fn, successMsg = null) => {
+    if(busy.current) {
+      notify('Please wait for the current operation to finish.', 'info');
+      return;
+    }
+    busy.current=true;
     try {
       revision.current++;
       const res = await fn();
+      halted.current=false;
+      setDbConnected(true);
+      setErrorBanner(null);
       revision.current++;
       if (res && res.session) {
         setSimState(res);
@@ -134,7 +151,14 @@ export function SimulationProvider({ children, user }) {
       return res;
     } catch (err) {
       notify(err.message, 'error');
+      if(err.status===546) {
+        halted.current=true;
+        setErrorBanner(err.message);
+        return;
+      }
       throw err;
+    } finally {
+      busy.current=false;
     }
   }, [notify, refreshState]);
 
