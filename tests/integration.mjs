@@ -14,8 +14,9 @@ try {
   );
   const api = async (path, method = "GET", body = {}, user = one) =>
     db.transaction(async (tx) => {
+      let calls = 0;
       const result = await execute(
-        async (s, v = []) => (await tx.query(s, v)).rows,
+        async (s, v = []) => (calls++, (await tx.query(s, v)).rows),
         user,
         method,
         path,
@@ -23,6 +24,41 @@ try {
         body,
       );
       if (!result.data) throw Error(path);
+      if (
+        path.startsWith("/simulation/scenario/") ||
+        path === "/deadlocks/simulate"
+      ) {
+        console.log(path, calls, "SQL calls");
+        assert(calls <= 11);
+        const id = result.data.state.session.id;
+        const check = async (table) =>
+          Number(
+            (await tx.query(
+              "select count(*) n from " + table + " where session_id=$1",
+              [id],
+            )).rows[0].n,
+          );
+        const st = result.data.state;
+        assert.equal(await check("processes"), st.processes.length);
+        assert.equal(await check("transactions"), st.transactions.length);
+        assert.equal(await check("memory_blocks"), st.memory.blocks.length);
+        assert.equal(await check("locks"), st.locks.length);
+        assert.equal(await check("deadlock_logs"), st.deadlock.history.length);
+        assert.equal(
+          await check("process_execution_logs") >= st.processes.length,
+          true,
+        );
+        assert.equal(
+          await check("transaction_logs") >= st.transactions.length,
+          true,
+        );
+        const rows =
+          (await tx.query("select id,status from transactions order by id"))
+            .rows;
+        for (const t of st.transactions) {
+          assert.equal(rows.find((x) => x.id === t.id).status, t.status);
+        }
+      }
       return result.data;
     });
   const post = (p, b) => api(p, "POST", b);
@@ -147,6 +183,24 @@ try {
   await new Promise((r) => setTimeout(r, 1200));
   assert.equal((await state()).session.tickCount, 1);
   console.log("Additional write endpoints and timer OK");
+  for (let i = 0; i < 3; i++) {
+    await post("/simulation/scenario/deadlock");
+    await post("/simulation/scenario/normal-execution");
+    await post("/simulation/start");
+    await post("/simulation/pause");
+  }
+  const other = await api("/simulation/status", "GET", {}, two);
+  assert.equal(other.processes.length, 0);
+  assert.equal(other.records[1].balanceValue, 7500);
+  await post("/simulation/reset");
+  await post("/processes", {
+    name: "Ready check",
+    arrivalTime: 0,
+    autoReady: false,
+  });
+  const started = await post("/simulation/start");
+  assert.equal(started.processes[0].status, "Ready");
+  console.log("Repeated replacement, isolation and start OK");
 } catch (e) {
   console.log(
     e.message,
