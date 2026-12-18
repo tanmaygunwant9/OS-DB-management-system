@@ -1,2 +1,0 @@
-export const seed =
-  "INSERT INTO database_records (record_key, record_name, balance_value, data_payload, version) VALUES\n  ('REC-A', 'Account Alpha (Primary Ledger)', 10000.00, 'Active checking ledger account', 1),\n  ('REC-B', 'Account Beta (Reserve Vault)', 7500.00, 'Corporate settlement reserve', 1),\n  ('REC-C', 'Inventory SKU-104 (Warehouse A)', 500.00, 'Hardware unit stock counter', 1),\n  ('REC-D', 'Payroll Escrow Fund', 25000.00, 'Scheduled disbursement account', 1),\n  ('REC-E', 'System Config Table Row', 100.00, 'Control parameter record', 1)\n";
