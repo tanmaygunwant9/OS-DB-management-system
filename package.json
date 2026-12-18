@@ -1,0 +1,11 @@
+{
+  "name": "osdb-supabase",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/integration.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3"
+  }
+}
