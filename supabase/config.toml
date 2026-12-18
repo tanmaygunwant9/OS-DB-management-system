@@ -1,0 +1,4 @@
+project_id = "os-db-manager"
+
+[functions.api]
+verify_jwt = false
