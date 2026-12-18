@@ -15,6 +15,11 @@ async function request(path, options = {}) {
     },
   });
 
+  if (res.status === 546) {
+    const err = new Error("Supabase stopped this operation. Automatic updates paused. Wait briefly, then reload to check your saved state.");
+    err.status=546;
+    throw err;
+  }
   const contentType = res.headers.get("content-type") || "";
   if (contentType.includes("text/csv")) {
     if (!res.ok) throw new Error("Failed to export report");
