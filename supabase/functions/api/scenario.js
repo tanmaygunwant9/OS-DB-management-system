@@ -116,6 +116,16 @@ export async function runScenario(engine, scenarioKey) {
         autoReady: true,
       });
 
+      // Both jobs arrive at tick zero. Admit them before scheduling the CPU.
+      const [first, second] = engine.processes;
+      await engine.allocateMemoryForProcess(first.id, first.memoryRequirement);
+      const attempt = await engine.allocateMemoryForProcess(second.id, second.memoryRequirement);
+      if (!attempt.success) {
+        second.status = "Waiting";
+        second.waitingReason = "Memory: " + attempt.message;
+        await engine.logProcessTransition(second.id, "Ready", "Waiting", second.waitingReason);
+        engine.addActivity("MEMORY", "P2 is waiting for P1 to release the 320 MB partition.");
+      }
       engine.addActivity(
         "SCENARIO",
         "Loaded Scenario 2: Memory Contention (Only one 320 MB block fits the 280-300 MB jobs).",

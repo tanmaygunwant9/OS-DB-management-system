@@ -93,7 +93,7 @@ export function SimulationProvider({ children, user }) {
     reading.current=true;
     try {
       const current=++revision.current;
-      const data = tick===true ? await api.tick() : await api.getSimulationStatus();
+      const data = await api.getSimulationStatus();
       if(current!==revision.current)return;
       if (!data || !data.session || !Array.isArray(data.processes)) {
         throw new Error('Invalid response. Check the Supabase API deployment.');

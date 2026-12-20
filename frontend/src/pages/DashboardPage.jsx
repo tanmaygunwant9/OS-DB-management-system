@@ -42,7 +42,7 @@ export default function DashboardPage({ onNavigate }) {
     { label: 'Running Processes', value: m.runningProcesses ?? 0, icon: Play },
     { label: 'Waiting / Ready', value: m.waitingProcesses ?? 0, icon: Clock },
     { label: 'Completed processes', value: m.completedProcesses ?? 0, icon: CheckCircle },
-    { label: 'CPU Utilization', value: `${m.cpuUtilization ?? 0}%`, icon: Cpu },
+    { label: 'CPU Utilization', value: `${m.currentCpu ?? 0}%`, icon: Cpu },
     { label: 'Memory Utilization', value: `${m.memoryUtilization ?? 0}%`, icon: HardDrive },
     { label: 'Active Transactions', value: m.activeTransactions ?? 0, icon: Database },
     { label: 'Committed transactions', value: m.committedTransactions ?? 0, icon: CheckCircle },
@@ -83,7 +83,7 @@ export default function DashboardPage({ onNavigate }) {
         {[0,4,5,6].map((i,k)=>{
           const {icon:Icon,value}=cards[i]
           return <button key={i} onClick={()=>onNavigate(['processes','cpu','memory','transactions'][k])}>
-            <span><Icon size={18}/>{['Processes','CPU usage','Memory usage','Active transactions'][k]}<ArrowUpRight size={16}/></span>
+            <span><Icon size={18}/>{['Processes','CPU now','Memory usage','Active transactions'][k]}<ArrowUpRight size={16}/></span>
             <strong>{value}</strong>
             {(k===1||k===2) ? <div className="rail"><div style={{width:value}}/></div> :
             <small>{k===0 ? cards[1].value+' running · '+cards[2].value+' waiting / ready' : cards[9].value+' active locks'}</small>}
@@ -108,7 +108,7 @@ export default function DashboardPage({ onNavigate }) {
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-semibold text-navy-900 dark:text-white">CPU Utilization (%)</h3>
-            <span className="text-xs font-mono text-sky-600 dark:text-sky-400">{session.cpuAlgorithm}</span>
+            <span className="text-xs font-mono text-sky-600 dark:text-sky-400">{session.cpuAlgorithm} · Average {m.cpuUtilization ?? 0}%</span>
           </div>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">

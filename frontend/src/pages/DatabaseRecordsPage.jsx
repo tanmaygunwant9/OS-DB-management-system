@@ -38,12 +38,24 @@ export default function DatabaseRecordsPage() {
             Live rows stored in PostgreSQL <code className="font-mono">database_records</code> table targeted by transactions and locks.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
         <button
           onClick={refreshState}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
         >
           <RefreshCw className="w-3.5 h-3.5" /> Refresh from PostgreSQL
         </button>
+        <button
+          onClick={() => {
+            if (window.confirm('Clear the current simulation and restore the original balances of REC-A to REC-E? Custom records will be kept.')) {
+              runAction(api.restoreDemo, 'Demo balances restored');
+            }
+          }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"
+        >
+          <RefreshCw className="w-3.5 h-3.5" /> Restore Demo Data
+        </button>
+        </div>
       </div>
 
       {/* Add Record Form */}

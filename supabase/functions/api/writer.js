@@ -22,7 +22,7 @@ export function createWriter(run, path, body) {
   const scenario = path === "/deadlocks/simulate"
     ? "deadlock"
     : path === "/concurrency/run-scenario"
-    ? (body.mode === "shared-reads" ? "shared-reads" : "lock-conflict")
+    ? (["shared-reads", "read-write"].includes(body.mode || "read-write") ? "shared-reads" : "lock-conflict")
     : path.startsWith("/simulation/scenario/")
     ? path.split("/").pop()
     : "";

@@ -642,7 +642,7 @@ export class SimulationEngine {
         );
         if (!memRes.success) {
           proc.status = "Waiting";
-          proc.waitingReason = memRes.message;
+          proc.waitingReason = "Memory: " + memRes.message;
           await this.db.query(
             "UPDATE processes SET status = ?, waiting_reason = ? WHERE id = ?",
             ["Waiting", proc.waitingReason, proc.id],
@@ -1285,6 +1285,7 @@ export class SimulationEngine {
   async step() {
     await this.ensureReady();
 
+    if (this.status === "COMPLETED" && this.processes.every(p => ["Completed", "Terminated"].includes(p.status))) return this.getFullStatus();
     // 1. Admit newly arrived processes
     for (const p of this.processes) {
       if (p.status === "New" && p.arrivalTime <= this.tickCount) {
@@ -1338,7 +1339,7 @@ export class SimulationEngine {
       if (!memOutcome.success) {
         const prevStatus = chosen.status;
         chosen.status = "Waiting";
-        chosen.waitingReason = memOutcome.message;
+        chosen.waitingReason = "Memory: " + memOutcome.message;
         if (this.currentRunningPid === chosen.id) this.currentRunningPid = null;
         await this.db.query(
           "UPDATE processes SET status = ?, waiting_reason = ? WHERE id = ?",
@@ -1551,7 +1552,7 @@ export class SimulationEngine {
         p.status === "Completed" || p.status === "Terminated"
       );
 
-    if (allFinished && this.status === "RUNNING") {
+    if (allFinished) {
       this.stopTimer();
       this.status = "COMPLETED";
       this.db.ended = true;
@@ -1670,6 +1671,7 @@ export class SimulationEngine {
       runningProcesses,
       waitingProcesses,
       completedProcesses,
+      currentCpu: this.status === "RUNNING" && runningProcesses > 0 ? 100 : 0,
       cpuUtilization,
       memoryUtilization: memStats.utilizationPercent,
       activeTransactions,
@@ -1768,3 +1770,4 @@ export class SimulationEngine {
     };
   }
 }
+
