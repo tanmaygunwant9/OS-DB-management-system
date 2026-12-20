@@ -2,6 +2,16 @@
 
 Use Node 22.12+ and Git. The React app is in frontend/. The Deno API and private PostgreSQL tables are in supabase/. Do not upload the ZIP itself to GitHub. Extract it first. These instructions use Supabase CLI v2.
 
+## CPU monitoring, memory allocation and transaction locking
+
+[Pull request #1](https://github.com/tanmaygunwant9/OS-DB-management-system/pull/1) proposes these changes to the simulator.
+
+- **CPU monitoring** shows current usage separately from the average across simulation ticks.
+- **Memory contention** shows a 280 MB job waiting until a 300 MB job releases the only 320 MB partition.
+- **Read/write conflict** shows a writer waiting for a reader to release its shared lock on REC-A.
+- **Restore Demo Data** restores the five sample balances while preserving custom records.
+
+The proposed frontend requires the Supabase API Edge Function. Verify the database schema and deploy the function before switching the frontend.
 
 ## 1. Push to GitHub
 
