@@ -2,6 +2,7 @@
 
 Use Node 22.12+ and Git. The React app is in frontend/. The Deno API and private PostgreSQL tables are in supabase/. Do not upload the ZIP itself to GitHub. Extract it first. These instructions use Supabase CLI v2.
 
+
 ## 1. Push to GitHub
 
 Create an empty personal GitHub repository (private is fine). Open the extracted folder containing this README in VS Code. In its terminal, replace YOUR_USERNAME and run
