@@ -121,7 +121,7 @@ export async function dispatch(engine, method, path, query, body) {
   route("POST", "/concurrency/run-scenario", async (req, res, next) => {
     try {
       const mode = req.body?.mode || "read-write";
-      if (mode === "shared-reads") {
+      if (mode === "shared-reads" || mode === "read-write") {
         await engine.resetSimulation();
 
         const recA = engine.records[0]?.id;
@@ -131,16 +131,17 @@ export async function dispatch(engine, method, path, query, body) {
           operation: "READ",
         });
         const t2 = await engine.createTransaction({
-          txnType: "SHARED_READ_2",
+          txnType: mode === "shared-reads" ? "SHARED_READ_2" : "WAITING_WRITER",
           targetRecordId: recA,
-          operation: "READ",
+          operation: mode === "shared-reads" ? "READ" : "WRITE",
+          deltaValue: mode === "shared-reads" ? 0 : 100,
         });
         await engine.executeTransaction(t1.id);
         await engine.executeTransaction(t2.id);
         return res.json({
           success: true,
           mode,
-          message:
+          message: mode === "read-write" ? "T2 waits for T1 to release its shared lock." :
             "Two concurrent READ transactions acquired compatible S-Locks on REC-A.",
           state: engine.getFullStatus(),
         });
@@ -679,6 +680,24 @@ export async function dispatch(engine, method, path, query, body) {
     try {
       const state = await engine.resumeSimulation();
       res.json({ success: true, ...state });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  route("POST", "/simulation/restore-demo", async (_req, res, next) => {
+    try {
+      if (engine.status === "RUNNING") throw Error("Pause the simulation first.");
+      const balances = new Map([["REC-A", 10000], ["REC-B", 7500], ["REC-C", 500],
+        ["REC-D", 25000], ["REC-E", 100]]);
+      await engine.resetSimulation();
+      for (const record of engine.records) {
+        const balanceValue = balances.get(record.recordKey);
+        if (balanceValue !== undefined && Number(record.balanceValue) !== balanceValue) {
+          await engine.updateRecord(record.id, { ...record, balanceValue });
+        }
+      }
+      res.json({ success: true, ...engine.getFullStatus() });
     } catch (err) {
       next(err);
     }

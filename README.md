@@ -1,3 +1,17 @@
+# Updated project and deployment notes
+
+This release uses the included Supabase api Edge Function for all simulation operations. The old browser engine and its external workspace RPC are no longer required. Deploy both parts. Updating Vercel alone will not install the backend.
+
+For an existing installation, back up your data and check the migration history and osdb schema against the included SQL before applying anything. If the schema differs, use a separate fresh Supabase project for verification. This package does not import legacy RPC snapshots or modify an existing hosted service. Deploy the api function before switching the frontend. Follow sections 2 and 3 below.
+
+## Demo checks
+
+- Concurrency Control > Read/Write Conflict starts a shared reader and a waiting writer. Commit the reader to release the writer. Scenario 3 remains a separate two-writer exercise.
+- Scenario 2 starts P2 in Waiting. Watch Processes while stepping through P1's four ticks. P2 becomes ready when the 320 MB partition is free.
+- Dashboard shows CPU now for the running process and average usage in the chart header. Stepping ends at completion.
+- Reset clears simulation state only. Pause first, then use Database Records > Restore Demo Data to clear simulation state and restore the five original balances. Custom records are retained. Changed rows advance their versions.
+- Run npm ci and npm test at the root for embedded PostgreSQL tests. In frontend run npm ci and npm run build for the production build.
+
 # OS-DB Manager • Supabase and Vercel
 
 Use Node 22.12+ and Git. The React app is in frontend/. The Deno API and private PostgreSQL tables are in supabase/. Do not upload the ZIP itself to GitHub. Extract it first. These instructions use Supabase CLI v2.

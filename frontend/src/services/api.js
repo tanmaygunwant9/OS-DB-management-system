@@ -1,34 +1,27 @@
-import {supabase} from './supabase';
-import {createWorkspace} from '../simulation/workspace';
+import { supabase, key } from './supabase';
 
-let workspace, owner;
-supabase?.auth.onAuthStateChange((event,session)=>{
-  if(session?.user?.id!==owner){ workspace=null;owner=null; }
-});
-
-async function request(path,options={}){
-  const {data:{session},error}=await supabase.auth.getSession();
-  if(error||!session)throw Error('Sign in again to continue.');
-  if(!workspace||owner!==session.user.id){
-    owner=session.user.id;
-    const user=owner;
-    workspace=createWorkspace(async args=>{
-      if(owner!==user)throw Error('Account changed. Reload.');
-      const {data,error}=await supabase.rpc('osdb_workspace_v3',args);
-      if(error){
-        if(error.code==='PGRST202')throw Error('Install the workspace RPC in Supabase before using this build.');
-        throw Error(error.message);
-      }
-      if(!data||data.owner!==user)throw Error('Unexpected workspace owner. Please sign in again.');
-      return data;
-    });
+async function request(path, options = {}) {
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error || !session) throw Error('Sign in again to continue.');
+  const base = import.meta.env.VITE_SUPABASE_URL.trim().replace(/\/+$/, '');
+  const response = await fetch(base + '/functions/v1/api' + path, {
+    ...options,
+    headers: {
+      Authorization: 'Bearer ' + session.access_token,
+      apikey: key,
+      'Content-Type': 'application/json'
+    }
+  });
+  if (response.ok && path === '/reports/export') return response.text();
+  const result = await response.json();
+  if (!response.ok || result.success === false) {
+    throw Error(result.error || result.message || 'Workspace request failed');
   }
-  const [route,query]=path.split('?');
-  return workspace(options.method||'GET',route,Object.fromEntries(new URLSearchParams(query)),options.body?JSON.parse(options.body):{});
+  return result;
 }
 
 export const api = {
-  tick:()=>request("/simulation/tick",{method:"POST"}),
+  restoreDemo: () => request("/simulation/restore-demo", { method: "POST" }),
   health: () => request("/health"),
   getSimulationStatus: () => request("/simulation/status"),
   startSimulation: () => request("/simulation/start", { method: "POST" }),

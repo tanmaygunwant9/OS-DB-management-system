@@ -82,10 +82,19 @@ try {
       }
       const r = await state();
       assert.equal(r.metrics.completedProcesses, 4);
+      assert.equal(r.metrics.currentCpu, 0);
+      assert.equal(r.metrics.cpuUtilization, 100);
       assert.equal(r.records[1].balanceValue, 8000);
       const other = await api("/simulation/status", "GET", {}, two);
       assert.equal(other.processes.length, 0);
       assert.equal(other.records[1].balanceValue, 7500);
+    }
+    if (name === "memory-contention") {
+      assert.equal(s.processes[1].status, "Waiting");
+      assert.match(s.processes[1].waitingReason, /Memory/);
+      for (let i=0;i<11;i++) await post("/simulation/step");
+      assert.equal((await state()).metrics.completedProcesses, 3);
+      await post("/simulation/restore-demo");
     }
     if (name === "lock-conflict") {
       assert(s.locks.some((l) => l.status === "WAITING"));
@@ -200,7 +209,17 @@ try {
   });
   const started = await post("/simulation/start");
   assert.equal(started.processes[0].status, "Ready");
-  console.log("Repeated replacement, isolation and start OK");
+  await post("/simulation/pause");
+  const conflict = (await post("/concurrency/run-scenario", {mode:"read-write"})).state;
+  assert.deepEqual(conflict.transactions.map(t=>t.operation), ["READ","WRITE"]);
+  assert.equal(conflict.transactions[1].status,"WAITING_LOCK");
+  await post("/transactions/"+conflict.transactions[0].id+"/commit");
+  assert.equal((await state()).transactions[1].status,"ALLOCATED");
+  const before = await state();
+  const restored = await post("/simulation/restore-demo");
+  assert.deepEqual(restored.records.map(r=>r.balanceValue),[10000,7500,500,25000,100,...before.records.slice(5).map(r=>r.balanceValue)]);
+  assert.deepEqual((await state()).records,restored.records);
+  console.log("Repeated replacement, isolation, read/write and restore OK");
 } catch (e) {
   console.log(
     e.message,
